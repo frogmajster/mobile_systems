@@ -9,7 +9,7 @@ import java.time.LocalDateTime
 
 //https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-state-flow/
 
-class AttendanceRepoistory {
+class AttendanceRepository {
     private val _currentPIN = MutableStateFlow("")
     val currentPIN: StateFlow<String> = _currentPIN.asStateFlow()
 

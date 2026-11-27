@@ -1,9 +1,11 @@
 package com.example.mobile_project
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -22,7 +24,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import com.example.mobile_project.ui.theme.Mobile_projectTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.remember
+import com.example.mobile_project.viewmodel.AttendanceViewModel
+
 class MainActivity : ComponentActivity() {
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -34,6 +40,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @PreviewScreenSizes
 @Composable
 fun Mobile_projectApp() {
@@ -42,6 +49,7 @@ fun Mobile_projectApp() {
     // Stan globalny dla prośby o dołączenie. 
     // Trzymany na poziomie głównej aplikacji, aby przetrwał zmianę zakładek.
     var pendingRequestTeamId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val attendanceViewModel = remember {AttendanceViewModel()}
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -76,7 +84,9 @@ fun Mobile_projectApp() {
                         onCancelRequest = { pendingRequestTeamId = null }
                     )
 
-                    AppDestinations.ATTENDANCE -> AttendanceScreen()
+                    AppDestinations.ATTENDANCE -> AttendanceScreen(
+                        attendanceViewModel = attendanceViewModel
+                    )
 
                     AppDestinations.PROFILE -> ProfileScreen(
                         pendingTeamId = pendingRequestTeamId
