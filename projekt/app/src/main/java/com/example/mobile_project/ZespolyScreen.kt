@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import com.example.mobile_project.ui.theme.PurpleGrey80
 
 // Model danych reprezentujący zespół
 data class Team(
@@ -62,7 +64,7 @@ fun ZespolyScreen(
 
     // Jeśli wysłano prośbę, pokazujemy ekran oczekiwania. W przeciwnym razie pokazujemy główną listę.
     val pendingTeam = teams.find { it.id == pendingTeamId }
-    
+
     if (pendingTeam != null) {
         PendingRequestView(
             team = pendingTeam,
@@ -184,7 +186,7 @@ fun TeamCard(team: Team, onTagClick: (String) -> Unit, onRequestJoin: () -> Unit
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = Color(0xFF222440)
         )
     ) {
         Column(

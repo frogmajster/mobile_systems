@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 @Composable
+
 fun HomeScreen() {
 
     val items = populateCarousel()
@@ -38,7 +39,7 @@ fun HomeScreen() {
                     .inflate(R.layout.list_item, null)
                     .apply {
                         findViewById<TextView>(R.id.list_item_text).apply {
-                            text = items[0] ?: ""
+                            text = items[0].title
                             textSize = 26f
                         }
                     }
@@ -64,47 +65,104 @@ fun HomeScreen() {
     }
 
 }
-fun populateCarousel(): ArrayList<String?> { // stub function to populate the carusel (will take from database later)
+fun populateCarousel(): ArrayList<Event> {
 
-    val items = arrayListOf<String?>()
+    val items = arrayListOf<Event>()
 
-    items.add("Prezentacja: jak zrobić gre i się nie narobić")
-    items.add("DNS Game jam 4 już dziś")
-    items.add("Spotkanie projektowe 03.11.2026")
-    items.add("Edycja 2026 Archiwum DNS")
-    items.add("Edycja 2026 OST DNS")
-
+    items.add(
+        Event(
+            "Prezentacja: jak zrobić gre i się nie narobić",
+            "03.12.2026",
+            "17:00 - 19:00",
+            "Sala kinowa, budynek B19"
+        )
+    )
+    items.add(
+        Event(
+            "DNS Game jam 4 już dziś",
+            "05.12.2026",
+            "10:00 - 20:00",
+            "Zatoka Sportu "
+        )
+    )
+    items.add(
+        Event(
+            "Spotkanie cowork",
+            "03.11.2026",
+            "16:00 - 18:00",
+            "210/211, budynek B19"
+        )
+    )
 
     return items
 }
-class ImageAdapter(var context: Context, var arrayList: ArrayList<String?>)
-    : RecyclerView.Adapter<ImageAdapter.ViewHolder>() {
+
+class ImageAdapter(
+    var context: Context,
+    var arrayList: ArrayList<Event>
+) : RecyclerView.Adapter<ImageAdapter.ViewHolder>() {
 
     var onItemClickListener: OnItemClickListener? = null
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ViewHolder {
 
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.list_item, parent, false)
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.list_item, parent, false)
 
         return ViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int
+    ) {
 
-        val item = arrayList[position]
-        holder.textView.text = item ?: ""
+        val event = arrayList[position]
+
+        holder.textView.text = event.title
+
+        holder.dateView.text =
+            "${event.date} | ${event.time}"
+
+        holder.locationView.text =
+            event.location
 
         holder.itemView.setOnClickListener {
-            onItemClickListener?.onClick(holder.textView, item)
+            onItemClickListener?.onClick(
+                holder.textView,
+                event.title
+            )
         }
     }
 
-    override fun getItemCount(): Int { return arrayList.size }
+    override fun getItemCount(): Int {
+        return arrayList.size
+    }
 
     class ViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
 
-        val textView: TextView = itemView.findViewById(R.id.list_item_text) }
+        val textView: TextView =
+            itemView.findViewById(R.id.list_item_text)
 
-    interface OnItemClickListener { fun onClick(textView: TextView, path: String?) }
+        val dateView: TextView =
+            itemView.findViewById(R.id.event_date)
+
+        val locationView: TextView =
+            itemView.findViewById(R.id.event_location)
+    }
+
+    interface OnItemClickListener {
+        fun onClick(textView: TextView, path: String?)
+    }
 }
+
+data class Event(
+    val title: String,
+    val date: String,
+    val time: String,
+    val location: String
+)
