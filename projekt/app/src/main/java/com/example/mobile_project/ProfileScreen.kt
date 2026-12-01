@@ -9,12 +9,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,16 +28,54 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+enum class UserRole { STUDENT, ADMIN }
+
+data class ProfileData(
+    val name: String,
+    val email: String,
+    val roleBadge: String,
+    val defaultTeamStatus: String,
+    val totalMeetings: Int,
+    val lecturesCount: Int,
+    val talksCount: Int,
+    val workshopsCount: Int
+)
+
 @Composable
 fun ProfileScreen(pendingTeamId: Int? = null) {
-    // Określamy status zespołu - Domyślnie BRAK
-    val (teamStatusText, statusColor) = when {
-        pendingTeamId != null -> Pair("Oczekiwanie na dołączenie", MaterialTheme.colorScheme.tertiary)
-        else -> Pair("Zespół: Brak", MaterialTheme.colorScheme.outline)
+    // Stan wyboru profilu do celów testowych
+    var currentRole by remember { mutableStateOf(UserRole.STUDENT) }
+    var showAttendanceDetails by remember { mutableStateOf(false) }
+
+    // Gotowe profile danych
+    val profile = when (currentRole) {
+        UserRole.STUDENT -> ProfileData(
+            name = "Jan Kowalski",
+            email = "257290@edu.p.lodz.pl",
+            roleBadge = "Konto Studenta",
+            defaultTeamStatus = if (pendingTeamId != null) "Oczekiwanie na dołączenie" else "Zespół: Brak",
+            totalMeetings = 13,
+            lecturesCount = 7,
+            talksCount = 4,
+            workshopsCount = 2
+        )
+        UserRole.ADMIN -> ProfileData(
+            name = "Dr inż. Marek Nowak",
+            email = "admin.dns@edu.p.lodz.pl",
+            roleBadge = "Administrator / Lider Koła DNS",
+            defaultTeamStatus = "Zarząd Koła / Opiekun",
+            totalMeetings = 35,
+            lecturesCount = 18,
+            talksCount = 10,
+            workshopsCount = 7
+        )
     }
 
-    // Stan rozwinięcia szczegółów obecności
-    var showAttendanceDetails by remember { mutableStateOf(false) }
+    val statusColor = when {
+        currentRole == UserRole.ADMIN -> MaterialTheme.colorScheme.primary
+        pendingTeamId != null -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.outline
+    }
 
     Column(
         modifier = Modifier
@@ -44,7 +84,30 @@ fun ProfileScreen(pendingTeamId: Int? = null) {
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+        // Przełącznik profili (Student / Admin) do szybkiego testowania
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.padding(bottom = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = currentRole == UserRole.STUDENT,
+                    onClick = { currentRole = UserRole.STUDENT },
+                    label = { Text("Student") },
+                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) }
+                )
+                FilterChip(
+                    selected = currentRole == UserRole.ADMIN,
+                    onClick = { currentRole = UserRole.ADMIN },
+                    label = { Text("Admin") },
+                    leadingIcon = { Icon(Icons.Default.Shield, contentDescription = null) }
+                )
+            }
+        }
 
         // Awatar użytkownika z opcją edycji
         Box(contentAlignment = Alignment.BottomEnd) {
@@ -52,14 +115,18 @@ fun ProfileScreen(pendingTeamId: Int? = null) {
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(
+                        if (currentRole == UserRole.ADMIN) MaterialTheme.colorScheme.tertiaryContainer
+                        else MaterialTheme.colorScheme.primaryContainer
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Person,
+                    imageVector = if (currentRole == UserRole.ADMIN) Icons.Default.AdminPanelSettings else Icons.Default.Person,
                     contentDescription = "Awatar",
                     modifier = Modifier.size(80.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = if (currentRole == UserRole.ADMIN) MaterialTheme.colorScheme.onTertiaryContainer
+                           else MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
 
@@ -80,29 +147,39 @@ fun ProfileScreen(pendingTeamId: Int? = null) {
 
         // Imię, Nazwisko i Email
         Text(
-            text = "Jan Kowalski",
+            text = profile.name,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         Text(
-            text = "257290@edu.p.lodz.pl",
+            text = profile.email,
             fontSize = 16.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
         )
 
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Rola w systemie (Badge)
+        Text(
+            text = profile.roleBadge,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (currentRole == UserRole.ADMIN) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Zespół w kole DNS (Brak, Oczekiwanie, Należy)
+        // Zespół w kole DNS (Brak, Oczekiwanie, Należy / Admin)
         Surface(
             color = statusColor.copy(alpha = 0.1f),
             shape = MaterialTheme.shapes.medium,
             border = androidx.compose.foundation.BorderStroke(1.dp, statusColor)
         ) {
             Text(
-                text = teamStatusText,
+                text = profile.defaultTeamStatus,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = statusColor,
@@ -112,12 +189,12 @@ fun ProfileScreen(pendingTeamId: Int? = null) {
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Skonsolidowana sekcja Obecności
+        // Skonsolidowana sekcja Obecności z dynamicznymi danymi
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .clickable { showAttendanceDetails = !showAttendanceDetails }, // Kliknięcie rozwija szczegóły
+                .clickable { showAttendanceDetails = !showAttendanceDetails },
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(
@@ -131,11 +208,10 @@ fun ProfileScreen(pendingTeamId: Int? = null) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Obecność: odbył 13 spotkań",
+                        text = "Obecność: odbył ${profile.totalMeetings} spotkań",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    // Ikonka strzałki zmieniająca kierunek w zależności od stanu
                     Icon(
                         imageVector = if (showAttendanceDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = "Szczegóły obecności",
@@ -143,18 +219,17 @@ fun ProfileScreen(pendingTeamId: Int? = null) {
                     )
                 }
 
-                // Animowane pojawienie się szczegółów po kliknięciu
                 AnimatedVisibility(visible = showAttendanceDetails) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
                     ) {
-                        Text(text = "• Wykłady: 7", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "• Wykłady: ${profile.lecturesCount}", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "• Prelekcje: 4", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "• Prelekcje: ${profile.talksCount}", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "• Warsztaty: 2", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "• Warsztaty: ${profile.workshopsCount}", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
