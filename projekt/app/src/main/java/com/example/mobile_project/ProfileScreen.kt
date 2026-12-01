@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -233,6 +234,10 @@ fun ProfileContentView(
 
     var showAttendanceDetails by remember { mutableStateOf(false) }
 
+    // Stany dla nowych dialogów Ustawień
+    var showNotificationsDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -240,7 +245,7 @@ fun ProfileContentView(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Przełącznik trybu Admin / Student używający komponentu ButtonStyle spójnego z Obecnością
+        // Przełącznik trybu Admin / Student
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -386,7 +391,7 @@ fun ProfileContentView(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Sekcja Ustawień z działającym przyciskiem Wyloguj
+        // Sekcja Ustawień z podpiętymi interaktywnymi dialogami
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -398,8 +403,17 @@ fun ProfileContentView(
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
-            SettingItem(icon = Icons.Default.Notifications, text = "Powiadomienia")
-            SettingItem(icon = Icons.Default.Settings, text = "Motyw i wygląd")
+            SettingItem(
+                icon = Icons.Default.Notifications,
+                text = "Powiadomienia",
+                onClick = { showNotificationsDialog = true }
+            )
+
+            SettingItem(
+                icon = Icons.Default.Settings,
+                text = "Motyw i wygląd",
+                onClick = { showThemeDialog = true }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -412,6 +426,88 @@ fun ProfileContentView(
                 onClick = onLogout
             )
         }
+    }
+
+    // Interaktywny Dialog Powiadomień
+    if (showNotificationsDialog) {
+        var notifyMeetings by remember { mutableStateOf(true) }
+        var notifyTeamStatus by remember { mutableStateOf(true) }
+        var notifyAnnouncements by remember { mutableStateOf(false) }
+
+        AlertDialog(
+            onDismissRequest = { showNotificationsDialog = false },
+            icon = { Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(32.dp)) },
+            title = { Text("Powiadomienia", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Przypomnienia o spotkaniach", fontSize = 15.sp)
+                        Switch(checked = notifyMeetings, onCheckedChange = { notifyMeetings = it })
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Status prośby o dołączenie", fontSize = 15.sp)
+                        Switch(checked = notifyTeamStatus, onCheckedChange = { notifyTeamStatus = it })
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Ogłoszenia Zarządu Koła", fontSize = 15.sp)
+                        Switch(checked = notifyAnnouncements, onCheckedChange = { notifyAnnouncements = it })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { showNotificationsDialog = false }) {
+                    Text("Zapisz")
+                }
+            }
+        )
+    }
+
+    // Interaktywny Dialog Motywu i Wyglądu
+    if (showThemeDialog) {
+        var selectedTheme by remember { mutableStateOf("Systemowy") }
+
+        AlertDialog(
+            onDismissRequest = { showThemeDialog = false },
+            icon = { Icon(Icons.Default.Palette, contentDescription = null, modifier = Modifier.size(32.dp)) },
+            title = { Text("Motyw i wygląd", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    listOf("Jasny", "Ciemny", "Domyślny").forEach { theme ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedTheme = theme }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = (selectedTheme == theme),
+                                onClick = { selectedTheme = theme }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = theme, fontSize = 16.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { showThemeDialog = false }) {
+                    Text("Zastosuj")
+                }
+            }
+        )
     }
 }
 
