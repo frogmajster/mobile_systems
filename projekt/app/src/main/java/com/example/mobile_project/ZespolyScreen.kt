@@ -17,18 +17,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
-import com.example.mobile_project.ui.theme.PurpleGrey80
-
-// Model danych reprezentujący zespół
-data class Team(
-    val id: Int,
-    val name: String,
-    val description: String,
-    val membersCount: Int,
-    val maxMembers: Int,
-    val tags: List<String>
-)
-
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.example.mobile_project.data.RetrofitClient
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ZespolyScreen(
@@ -39,15 +30,65 @@ fun ZespolyScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedTag by remember { mutableStateOf<String?>(null) }
 
-    // Przykładowe dane zespołów koła DNS
-    val teams = listOf(
-        Team(1, "Aplikacje Mobilne", "Tworzymy nowoczesne aplikacje na Androida i iOS.", 5, 8, listOf("Kotlin", "Swift", "Jetpack Compose")),
-        Team(2, "Sztuczna Inteligencja", "Badania i rozwój w zakresie uczenia maszynowego.", 10, 10, listOf("Python", "TensorFlow", "PyTorch")),
-        Team(3, "Game Development", "Tworzenie gier w środowisku Unity i Unreal Engine.", 4, 10, listOf("C#", "C++", "Unity")),
-        Team(4, "Web Development", "Projekty typu Full-stack dla kół naukowych.", 7, 12, listOf("React", "TypeScript", "Node.js")),
-        Team(5, "Cyberbezpieczeństwo", "Analiza zabezpieczeń i testy penetracyjne.", 3, 5, listOf("Python", "Bash", "Linux"))
-    )
+    var teams by remember {
+        mutableStateOf<List<Team>>(emptyList())
+    }
 
+    var loadError by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var isLoading by remember {
+        mutableStateOf(true)
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val response = withContext(Dispatchers.IO) {
+                RetrofitClient.teamApi.getTeams()
+            }
+
+            android.util.Log.d(
+                "STRAPI",
+                "Received ${response.data.size} teams"
+            )
+
+            teams = response.data.mapNotNull { strapiTeam ->
+
+                android.util.Log.d(
+                    "STRAPI",
+                    "Team id=${strapiTeam.id}, name=${strapiTeam.name}"
+                )
+
+                val name = strapiTeam.name
+
+                if (name.isNullOrBlank()) {
+                    android.util.Log.e(
+                        "STRAPI",
+                        "Skipping team ${strapiTeam.id}: name is null or empty"
+                    )
+                    return@mapNotNull null
+                }
+
+                Team(
+                    id = strapiTeam.id,
+                    name = name,
+                    description = strapiTeam.description ?: "",
+                    membersCount = strapiTeam.membersCount ?: 0,
+                    maxMembers = strapiTeam.maxMembers ?: 0,
+                    tags = strapiTeam.tags
+                        ?.mapNotNull { it.name }
+                        ?: emptyList()
+                )
+            }
+
+        } catch (e: Exception) {
+            loadError = e.message ?: "Failed to load teams"
+            android.util.Log.e("STRAPI", "Failed to load teams", e)
+        } finally {
+            isLoading = false
+        }
+    }
     // Unikalne tagi ze wszystkich zespołów posortowane alfabetycznie
     val allTags = remember(teams) {
         teams.flatMap { it.tags }.distinct().sorted()
@@ -76,6 +117,20 @@ fun ZespolyScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+
+            if (loadError != null) {
+                Text(
+                    text = "Error loading teams: $loadError",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            // Keep your existing search field here {
             // Wyszukiwarka
             OutlinedTextField(
                 value = searchQuery,
@@ -277,3 +332,13 @@ fun TeamCard(team: Team, onTagClick: (String) -> Unit, onRequestJoin: () -> Unit
         }
     }
 }
+
+data class Team(
+    val id: Int,
+    val name: String,
+    val description: String,
+    val membersCount: Int,
+    val maxMembers: Int,
+    val tags: List<String>
+)
+

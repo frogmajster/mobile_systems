@@ -35,30 +35,16 @@ fun HomeScreen() {
     LaunchedEffect(Unit) {
         try {
             loadError = null
-
-            val response = withContext(Dispatchers.IO) {
-                RetrofitClient.eventApi.getEvents()
-            }
-
+            val response = withContext(Dispatchers.IO) { RetrofitClient.eventApi.getEvents() }
             items = ArrayList(response.data.map { strapiEvent ->
                 Event(
                     title = strapiEvent.title,
-                    date = formatStrapiDate(strapiEvent.startDateTime,
-                        "dd.MM.yyyy"
-                    ),
-                    time = formatStrapiDate(
-                        strapiEvent.startDateTime,
-                        "HH:mm"
-                    ) + " - " + formatStrapiDate(
-                        strapiEvent.endDateTime,
-                        "HH:mm"
-                    ),
+                    date = formatStrapiDate(strapiEvent.startDateTime, "dd.MM.yyyy"),
+                    time = formatStrapiDate(strapiEvent.startDateTime, "HH:mm") + " - " + formatStrapiDate(strapiEvent.endDateTime, "HH:mm"),
                     location = strapiEvent.location
                 )
             })
-
             android.util.Log.d("STRAPI", "Events loaded: ${items.size}")
-
         } catch (e: Exception) {
             loadError = e.message ?: "Unknown error"
             android.util.Log.e("STRAPI", "Failed to load events", e)
@@ -74,96 +60,50 @@ fun HomeScreen() {
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        AndroidView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(250.dp)
-                .padding(20.dp),
-            factory = { context ->
-                LayoutInflater.from(context)
-                    .inflate(R.layout.list_item, null)
-                    .apply {
+        AndroidView(modifier = Modifier.fillMaxWidth().height(250.dp).padding(20.dp),
+            factory = { context -> LayoutInflater.from(context).inflate(R.layout.list_item, null).apply {
                         findViewById<TextView>(R.id.list_item_text).apply {
                             text = items.firstOrNull()?.title ?: ""
-                            textSize = 26f
-                        }
+                            textSize = 26f }
                     }
             },
-            update = { view ->
-                view.findViewById<TextView>(R.id.list_item_text).text =
-                    items.firstOrNull()?.title ?: ""
+            update = { view -> view.findViewById<TextView>(R.id.list_item_text).text = items.firstOrNull()?.title ?: ""
             }
         )
 
         Spacer(modifier = Modifier.height(80.dp))
+        Text(text = "OGŁOSZENIA I AKTUALNOŚCI", modifier = Modifier.padding(16.dp))
 
-        Text(
-            text = "OGŁOSZENIA I AKTUALNOŚCI",
-            modifier = Modifier.padding(16.dp)
-        )
-
-        AndroidView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            factory = { context ->
-                RecyclerView(context).apply {
-                    layoutManager = LinearLayoutManager(
-                        context,
-                        LinearLayoutManager.HORIZONTAL,
-                        false
-                    )
+        AndroidView(modifier = Modifier.fillMaxWidth().height(180.dp), factory = { context ->
+                RecyclerView(context).apply { layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
                     adapter = EventAdapter(context, items)
                     clipToPadding = false
                     clipChildren = false
                     setPadding(0, 0, 40, 0)
                 }
             },
-            update = { recyclerView ->
-                (recyclerView.adapter as? EventAdapter)?.submitEvents(items)
+            update = { recyclerView -> (recyclerView.adapter as? EventAdapter)?.submitEvents(items)
             }
         )
     }
 }
 
-class EventAdapter(
-    var context: Context,
-    var arrayList: ArrayList<Event>
-) : RecyclerView.Adapter<EventAdapter.ViewHolder>() {
-
+class EventAdapter(var context: Context, var arrayList: ArrayList<Event>) : RecyclerView.Adapter<EventAdapter.ViewHolder>() {
     var onItemClickListener: OnItemClickListener? = null
-
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): ViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.list_item, parent, false)
-
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.list_item, parent, false)
         return ViewHolder(view)
     }
 
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val event = arrayList[position]
-
         holder.textView.text = event.title
         holder.dateView.text = "${event.date} | ${event.time}"
         holder.locationView.text = event.location
-
-        holder.itemView.setOnClickListener {
-            onItemClickListener?.onClick(
-                holder.textView,
-                event.title
-            )
-        }
+        holder.itemView.setOnClickListener { onItemClickListener?.onClick(holder.textView, event.title) }
     }
 
-    override fun getItemCount(): Int {
-        return arrayList.size
-    }
+    override fun getItemCount(): Int { return arrayList.size }
 
     fun submitEvents(newEvents: List<Event>) {
         arrayList.clear()
@@ -171,41 +111,21 @@ class EventAdapter(
         notifyDataSetChanged()
     }
 
-    class ViewHolder(itemView: View) :
-        RecyclerView.ViewHolder(itemView) {
-
-        val textView: TextView =
-            itemView.findViewById(R.id.list_item_text)
-
-        val dateView: TextView =
-            itemView.findViewById(R.id.event_date)
-
-        val locationView: TextView =
-            itemView.findViewById(R.id.event_location)
+    class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val textView: TextView = itemView.findViewById(R.id.list_item_text)
+        val dateView: TextView = itemView.findViewById(R.id.event_date)
+        val locationView: TextView = itemView.findViewById(R.id.event_location)
     }
 
-    interface OnItemClickListener {
-        fun onClick(textView: TextView, path: String?)
-    }
+    interface OnItemClickListener { fun onClick(textView: TextView, path: String?) }
 }
-data class Event(
-    val title: String,
-    val date: String,
-    val time: String,
-    val location: String
-)
+data class Event(val title: String, val date: String, val time: String, val location: String)
 fun formatStrapiDate(dateString: String, pattern: String): String {
-    val inputFormat = SimpleDateFormat(
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        Locale.getDefault()
-    ).apply {
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.getDefault()).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
-    val outputFormat = SimpleDateFormat(
-        pattern,
-        Locale.getDefault()
-    ).apply {
+    val outputFormat = SimpleDateFormat(pattern, Locale.getDefault()).apply {
         timeZone = TimeZone.getDefault()
     }
 
