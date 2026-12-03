@@ -20,59 +20,42 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.mobile_project.data.RetrofitClient
-@OptIn(ExperimentalLayoutApi::class)
+import androidx.compose.ui.platform.LocalContext
+import com.example.mobile_project.data.TeamCache
 @Composable
 fun ZespolyScreen(
     pendingTeamId: Int? = null,
     onRequestJoin: (Int) -> Unit = {},
     onCancelRequest: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedTag by remember { mutableStateOf<String?>(null) }
 
-    var teams by remember {
-        mutableStateOf<List<Team>>(emptyList())
-    }
+    var teams by remember { mutableStateOf<List<Team>>(emptyList()) }
 
-    var loadError by remember {
-        mutableStateOf<String?>(null)
-    }
+    var loadError by remember { mutableStateOf<String?>(null) }
 
-    var isLoading by remember {
-        mutableStateOf(true)
-    }
+    var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         try {
+            loadError = null
             val response = withContext(Dispatchers.IO) {
                 RetrofitClient.teamApi.getTeams()
             }
 
-            android.util.Log.d(
-                "STRAPI",
-                "Received ${response.data.size} teams"
-            )
+            val downloadedTeams = response.data.mapNotNull { strapiTeam ->
+                val teamName = strapiTeam.name
 
-            teams = response.data.mapNotNull { strapiTeam ->
-
-                android.util.Log.d(
-                    "STRAPI",
-                    "Team id=${strapiTeam.id}, name=${strapiTeam.name}"
-                )
-
-                val name = strapiTeam.name
-
-                if (name.isNullOrBlank()) {
-                    android.util.Log.e(
-                        "STRAPI",
-                        "Skipping team ${strapiTeam.id}: name is null or empty"
-                    )
+                if (teamName.isNullOrBlank()) {
+                    android.util.Log.e("STRAPI", "Skipping team ${strapiTeam.id}: missing name")
                     return@mapNotNull null
                 }
 
                 Team(
                     id = strapiTeam.id,
-                    name = name,
+                    name = teamName,
                     description = strapiTeam.description ?: "",
                     membersCount = strapiTeam.membersCount ?: 0,
                     maxMembers = strapiTeam.maxMembers ?: 0,
@@ -81,14 +64,29 @@ fun ZespolyScreen(
                         ?: emptyList()
                 )
             }
-
+            teams = downloadedTeams
+            withContext(Dispatchers.IO) {
+                TeamCache.saveTeams(context, downloadedTeams)
+            }
+            android.util.Log.d(
+                "STRAPI",
+                "Teams and tags saved: ${downloadedTeams.size}"
+            )
         } catch (e: Exception) {
-            loadError = e.message ?: "Failed to load teams"
-            android.util.Log.e("STRAPI", "Failed to load teams", e)
+
+            android.util.Log.e("STRAPI", "Failed to load teams. Loading local cache.", e)
+            val cachedTeams = withContext(Dispatchers.IO) { TeamCache.getTeams(context) }
+            teams = cachedTeams
+            loadError = if (cachedTeams.isNotEmpty()) { "Brak połączenia. Wyświetlam zapisane zespoły."
+            } else {
+                "Brak połączenia i zapisanych zespołów."
+            }
+
         } finally {
             isLoading = false
         }
     }
+
     // Unikalne tagi ze wszystkich zespołów posortowane alfabetycznie
     val allTags = remember(teams) {
         teams.flatMap { it.tags }.distinct().sorted()

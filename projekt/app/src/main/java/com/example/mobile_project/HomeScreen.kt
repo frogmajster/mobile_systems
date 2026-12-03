@@ -28,26 +28,48 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import androidx.compose.ui.platform.LocalContext
+import com.example.mobile_project.data.EventCache
+
 @Composable
 fun HomeScreen() {
+
+    val context = LocalContext.current
     var loadError by remember { mutableStateOf<String?>(null) }
     var items by remember { mutableStateOf(arrayListOf<Event>()) }
     LaunchedEffect(Unit) {
         try {
             loadError = null
-            val response = withContext(Dispatchers.IO) { RetrofitClient.eventApi.getEvents() }
-            items = ArrayList(response.data.map { strapiEvent ->
+
+            // Fetch events from Strapi
+            val response = withContext(Dispatchers.IO) {
+                RetrofitClient.eventApi.getEvents()
+            }
+
+            val downloadedEvents = response.data.map { strapiEvent ->
                 Event(
                     title = strapiEvent.title,
                     date = formatStrapiDate(strapiEvent.startDateTime, "dd.MM.yyyy"),
-                    time = formatStrapiDate(strapiEvent.startDateTime, "HH:mm") + " - " + formatStrapiDate(strapiEvent.endDateTime, "HH:mm"),
+                    time = formatStrapiDate(strapiEvent.startDateTime, "HH:mm") + " - " + formatStrapiDate(
+                        strapiEvent.endDateTime, "HH:mm"),
                     location = strapiEvent.location
                 )
-            })
-            android.util.Log.d("STRAPI", "Events loaded: ${items.size}")
+            }
+            items = ArrayList(downloadedEvents)
+            withContext(Dispatchers.IO) { EventCache.saveEvents(context, downloadedEvents) }
+            android.util.Log.d("STRAPI", "Events downloaded and cached: ${items.size}")
         } catch (e: Exception) {
-            loadError = e.message ?: "Unknown error"
-            android.util.Log.e("STRAPI", "Failed to load events", e)
+            android.util.Log.e("STRAPI", "Failed to load events, using cache", e)
+
+            val cachedEvents = withContext(Dispatchers.IO) { EventCache.getEvents(context) }
+
+            items = ArrayList(cachedEvents)
+
+            loadError = if (cachedEvents.isNotEmpty()) {
+                "Brak połączenia. Wyświetlam zapisane wydarzenia."
+            } else {
+                "Brak połączenia i zapisanych wydarzeń."
+            }
         }
     }
 
